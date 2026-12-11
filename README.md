@@ -19,7 +19,7 @@ This avoids depending on out-of-tree React Native Windows/macOS versions that do
 
 - Node.js `22.13+` or `24.3+`
 - Android Studio and Android SDK for Android builds
-- Xcode for iOS builds
+- Xcode and CocoaPods for iOS builds
 - Visual Studio 2022 with C++ build tools for Windows desktop builds
 - `libasound2-dev` and a C++ toolchain for Linux MIDI builds
 
@@ -61,6 +61,6 @@ The app's **Connect MIDI** control lists available ports and listens to the firs
 
 ## Build workflows
 
-GitHub Actions builds Android, iOS, Windows, macOS, Linux, and web on pushes and pull requests. Merging or pushing to `main` also publishes the web build to GitHub Pages. Enable GitHub Pages with **GitHub Actions** as the deployment source in repository settings.
+GitHub Actions builds Android, iOS Simulator, Windows, macOS, Linux, and web on pushes and pull requests. Use **Actions → Cross-platform builds → Run workflow** to build one selected platform on demand. The default branch also publishes the web build to GitHub Pages. Enable GitHub Pages with **GitHub Actions** as the deployment source in repository settings.
 
-The desktop artifacts are unsigned compatibility builds; signing and store submission are intentionally left for a later release setup.
+The iOS artifact is an unsigned Simulator build. Building a device-installable iOS app or submitting to the App Store requires Apple signing credentials and a release workflow, which are intentionally not configured in this spike. Desktop artifacts are unsigned compatibility builds; desktop signing and store submission are also left for a later release setup.
