@@ -8,9 +8,9 @@
     "android": "react-native run-android",
     "android:build": "cd android && ./gradlew assembleRelease",
     "desktop": "npm run web:build && electron .",
-    "desktop:package": "npm run web:build && electron-builder",
+    "desktop:package": "npm run web:build && electron-builder --publish never",
     "ios": "react-native run-ios",
-    "ios:build": "xcodebuild -project ios/Solfeggio2App.xcodeproj -scheme Solfeggio2App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
+    "ios:build": "xcodebuild -workspace ios/Solfeggio2App.xcworkspace -scheme Solfeggio2App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
     "lint": "eslint .",
     "start": "react-native start",
@@ -57,6 +57,7 @@
       "output": "release"
     },
     "linux": {
+      "maintainer": "Solfeggio 2 maintainers",
       "target": [
         "AppImage",
         "deb"
