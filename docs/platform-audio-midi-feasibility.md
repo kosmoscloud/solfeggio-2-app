@@ -1,10 +1,10 @@
 # Audio and MIDI platform feasibility
 
-**Status:** Initial code/configuration assessment for owner verification. This is not a claim of end-to-end hardware or runtime validation.
+**Status:** Initial code/configuration assessment against the owner-confirmed launch requirements. This is not a claim of end-to-end hardware or runtime validation.
 
 ## Current evidence
 
-The target app currently proves a small MIDI path, not a complete music-exercise audio stack:
+The target app currently contains a small MIDI prototype, not a complete music-exercise audio stack:
 
 - The web UI uses `WebMidi.enable()`, lists browser MIDI devices, listens for note-on events, and sends a fixed test note.
 - The Tauri desktop bridge uses Rust `midir` to enumerate ports, listen for note-on events, and send a fixed test note.
@@ -36,7 +36,7 @@ Build/CI configuration or static code inspection is not evidence that operating-
 
 ## Recommended service boundary
 
-Keep exercise code independent of platform APIs. Confirm the final contract after choosing the MVP platform requirements:
+Keep exercise code independent of platform APIs. Confirm the final contract while selecting implementations for the owner-approved targets:
 
 - **Audio output:** initialize from a user gesture where required; play one or more notes with duration/velocity; stop/cancel active playback; report unavailable or failed playback.
 - **MIDI access:** request access where required; enumerate and select input/output devices; subscribe to note-on and note-off events; send notes with a reliable note-off; handle disconnect/reconnect and denied access.
@@ -44,9 +44,15 @@ Keep exercise code independent of platform APIs. Confirm the final contract afte
 
 Do not silently treat an unavailable MIDI path as a successful answer source. Surface supported alternatives and errors to the learner.
 
+## Owner-approved launch requirements
+
+Per [issue #2](https://github.com/kosmoscloud/solfeggio-2-app/issues/2), the first release requires built-in app audio and both MIDI input and output on iOS, Android, Web, Windows, macOS, and Linux. Keep on-screen note input available when MIDI is missing or permission is denied. These are product requirements; the current code/configuration matrix above does not demonstrate that they are met.
+
+The fallback when built-in audio cannot initialize is intentionally deferred until this feasibility work establishes what each platform can support.
+
 ## Runtime proof still required
 
-For each platform and capability marked required by the owner-approved scope in [issue #2](https://github.com/kosmoscloud/solfeggio-2-app/issues/2):
+For each of the six launch platforms:
 
 1. Build and launch the app on the target OS and record the OS/device and app build.
 2. Verify audio from an actual exercise prompt (not just MIDI output), including start, stop, repeated playback, and interruption/error handling.
@@ -56,10 +62,11 @@ For each platform and capability marked required by the owner-approved scope in 
 
 ## Owner decisions
 
-- [ ] Confirm which platforms require built-in audio playback at launch.
-- [ ] Confirm whether MIDI input and output are launch requirements for every platform or only selected platforms.
-- [ ] Confirm whether on-screen input is the required fallback where MIDI is unavailable.
+- [x] Launch platforms: iOS, Android, Web, Windows, macOS, and Linux.
+- [x] Built-in app audio and MIDI input/output are required on all six launch platforms.
+- [x] On-screen note input remains available when MIDI is unavailable or denied.
 - [ ] Select the target hardware/OS versions for runtime checks.
-- [ ] Approve an audio engine and native MIDI approach after the required-platform matrix is fixed.
+- [ ] Test and approve audio-engine and native MIDI implementation choices for the required platforms.
+- [ ] Decide the fallback when built-in audio cannot initialize; this is deferred pending feasibility results.
 
 Close this feasibility work only after the required runtime checks and implementation choices above are verified; this document alone is an initial assessment.
