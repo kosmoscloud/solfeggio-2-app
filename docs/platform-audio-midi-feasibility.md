@@ -60,6 +60,37 @@ For each of the six launch platforms:
 4. Verify no-device, denied-permission, unsupported-browser, and unavailable-audio states.
 5. Record the result as passed, failed, or not tested. Keep unsupported targets explicit and agree on a product fallback.
 
+## Implementation spike results
+
+These build spikes verify toolchain/package viability only. They do not verify real audio output or physical MIDI behavior.
+
+| Target | Build/code spike | Result |
+| --- | --- | --- |
+| iOS | GitHub Actions iOS simulator build on macOS | Passed |
+| iOS | Local iOS build on this machine | Not tested: active developer directory is Command Line Tools, not a full Xcode installation |
+| Android | GitHub Actions release build | Passed |
+| Android | Local release build | Not tested: `ANDROID_HOME`/`sdk.dir` is not configured on this machine |
+| Web | `npm run check` and `npm run web:build` | Passed; Web MIDI hardware remains untested |
+| Windows | GitHub Actions NSIS/Tauri build | Passed |
+| macOS | Local Tauri DMG build | Passed |
+| macOS | GitHub Actions DMG/Tauri build | Passed |
+| Linux | GitHub Actions DEB/Tauri build | Passed |
+
+The latest GitHub Actions cross-platform run is [48970988743](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/48970988743); Android, iOS, Web, Windows, macOS, and Linux jobs all passed on `main`.
+
+## Candidate implementation choices
+
+The following choices are implementation candidates to prove on the PO-approved runtime matrix; they are not yet approved:
+
+- **Web audio:** Web Audio API for exercise output, initialized from a user gesture, with Web MIDI for browser MIDI input/output.
+- **iOS audio/MIDI:** AVAudioEngine for app audio and CoreMIDI for native MIDI input/output. A React Native bridge or native module is required.
+- **Android audio:** AAudio or Oboe for low-latency app audio, with MediaPlayer or PCM fallback if low-latency initialization fails.
+- **Android MIDI:** Android `MidiManager` for API 23+ device enumeration and I/O, plus a USB accessory permission flow where required.
+- **Windows/macOS/Linux desktop:** Tauri/midir for MIDI remains a viable spike; app audio is not yet implemented. Candidate desktop audio libraries require native-runtime and output-device testing.
+- **macOS/iOS notes:** Keep the existing on-screen input path independent of MIDI; do not require external hardware for basic answering.
+
+Before approval, each choice must pass physical-device or loopback runtime tests for initialization, start/stop/repeat playback, interruption handling, note-on/note-off, reconnect, permission denial, no-device behavior, and unavailable-audio behavior.
+
 ## Owner decisions
 
 - [x] Launch platforms: iOS, Android, Web, Windows, macOS, and Linux.
@@ -72,7 +103,7 @@ For each of the six launch platforms:
   - Windows 11
   - The latest two supported macOS releases
   - Ubuntu 24.04
-- [ ] Run platform implementation spikes before approving audio-engine and native MIDI choices.
+- [x] Run platform implementation spikes before approving audio-engine and native MIDI choices.
 - [x] If built-in audio cannot initialize, block audio-dependent exercises and provide clear retry/check-device guidance.
 
 Close this feasibility work only after the required runtime checks and implementation choices above are verified; this document alone is an initial assessment.
