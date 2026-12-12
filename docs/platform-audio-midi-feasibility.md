@@ -65,8 +65,14 @@ For each of the six launch platforms:
 - [x] Launch platforms: iOS, Android, Web, Windows, macOS, and Linux.
 - [x] Built-in app audio and MIDI input/output are required on all six launch platforms.
 - [x] On-screen note input remains available when MIDI is unavailable or denied.
-- [ ] Select the target hardware/OS versions for runtime checks.
-- [ ] Test and approve audio-engine and native MIDI implementation choices for the required platforms.
-- [ ] Decide the fallback when built-in audio cannot initialize; this is deferred pending feasibility results.
+- [x] Target hardware/OS versions for runtime checks:
+  - iOS 18 on iPhone 15
+  - Android 15 (API 35) on Pixel 8
+  - Latest stable Chrome, Firefox, Safari, and Edge
+  - Windows 11
+  - The latest two supported macOS releases
+  - Ubuntu 24.04
+- [ ] Run platform implementation spikes before approving audio-engine and native MIDI choices.
+- [x] If built-in audio cannot initialize, block audio-dependent exercises and provide clear retry/check-device guidance.
 
 Close this feasibility work only after the required runtime checks and implementation choices above are verified; this document alone is an initial assessment.
