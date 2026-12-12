@@ -2,13 +2,11 @@ name: Cross-platform builds
 
 on:
   push:
-    branches: [main, crossplatform-compatibility-spike]
-  pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
       platform:
-        description: Platform to build (pushes and pull requests build all targets)
+        description: Platform to build (pushes to main build all targets)
         type: choice
         required: true
         default: all
