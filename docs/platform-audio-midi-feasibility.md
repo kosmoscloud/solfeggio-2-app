@@ -23,17 +23,17 @@ Relevant implementation and configuration: `App.tsx`, `src/desktopMidi.ts`, `src
 | Target  | Current MIDI evidence                                                                                | Current app audio evidence                              | Runtime validation                                                                         |
 | ------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | iOS     | No native MIDI path identified in this spike                                                         | No app audio playback path identified                   | Not performed                                                                              |
-| Android | No native MIDI path identified in this spike                                                         | Native `AudioTrack` test tone and stop path             | Unit-tested at the JS bridge; Android build and Pixel runtime checks pending               |
+| Android | No native MIDI path identified in this spike                                                         | Native `AudioTrack` test tone and stop path             | CI APK build passed; Pixel 8 audio/runtime check pending                                   |
 | Web     | Web MIDI input note-on and fixed test-note output paths exist; browser/secure-context support varies | Web Audio API test tone and stop path                   | Unit-tested; local browser click smoke test passed; physical-device/browser matrix pending |
-| Windows | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; Windows runtime not performed                                          |
+| Windows | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | CI package build passed; Windows audio/MIDI runtime pending                                |
 | macOS   | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; physical audio/MIDI runtime not performed                              |
-| Linux   | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; Linux runtime not performed                                            |
+| Linux   | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | CI package build passed; Linux audio/MIDI runtime pending                                  |
 
 Build/CI configuration or static code inspection is not evidence that operating-system permissions, audio output, or physical MIDI devices work correctly.
 
-## Checks run for this assessment
+## Checks run
 
-`npm run check` passed on the current macOS development environment: TypeScript, ESLint, Jest (1 test), Prettier, and the Vite production web build. Vite emitted warnings that React Native Web's `"use client"` directives were ignored; the build completed successfully. These checks do not validate native iOS/Android builds or audio/MIDI hardware.
+At the initial assessment, `npm run check` passed with one Jest test. After adding platform test tones, the same check passes with 2 suites and 5 tests. These checks do not validate audio/MIDI hardware.
 
 ## Recommended service boundary
 
@@ -49,7 +49,7 @@ Do not silently treat an unavailable MIDI path as a successful answer source. Su
 
 Per [issue #2](https://github.com/kosmoscloud/solfeggio-2-app/issues/2), the first release requires built-in app audio and both MIDI input and output on iOS, Android, Web, Windows, macOS, and Linux. Keep on-screen note input available when MIDI is missing or permission is denied. These are product requirements; the current code/configuration matrix above does not demonstrate that they are met.
 
-The fallback when built-in audio cannot initialize is intentionally deferred until this feasibility work establishes what each platform can support.
+If built-in audio cannot initialize, audio-dependent exercises must be blocked and provide retry/check-device guidance. The current prototype reports playback errors; exercise-level blocking UX is not implemented yet.
 
 ## Runtime proof still required
 
@@ -79,20 +79,28 @@ These build spikes verify toolchain/package viability only. They do not verify r
 
 The latest GitHub Actions cross-platform run is [48970988743](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/48970988743); Android, iOS, Web, Windows, macOS, and Linux jobs all passed on `main`.
 
+The implementation branch produced current test packages:
+
+- [Android APK build (run 49522078886)](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49522078886) — passed; download the `android-release-apk` artifact and extract `app-release.apk`.
+- [Windows installer build (run 49521192506)](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49521192506) — passed.
+- [Linux DEB build (run 49521192478)](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49521192478) — passed.
+
+The Windows and Linux packages were built from the same desktop code at commit `ad7d450`; the subsequent Android-only Kotlin fix does not affect them. The Android APK was built from `bcf1734`.
+
 ## Candidate implementation choices
 
-The following choices are implementation candidates to prove on the PO-approved runtime matrix; they are not yet approved:
+The Web and Android test-tone paths below are implemented prototypes; their physical-device behavior and exercise integration still need validation. The native iOS audio/MIDI and Android MIDI paths remain implementation candidates.
 
-- **Web audio:** Web Audio API for exercise output, initialized from a user gesture, with Web MIDI for browser MIDI input/output.
+- **Web audio:** The test tone uses Web Audio API and initializes from a user gesture. Exercise audio and browser MIDI behavior still need runtime validation.
 - **iOS audio/MIDI:** AVAudioEngine for app audio and CoreMIDI for native MIDI input/output. A React Native bridge or native module is required.
-- **Android audio:** The initial test tone uses native `AudioTrack` PCM output. Evaluate AAudio/Oboe if device testing shows the exercise use case needs lower latency.
+- **Android audio:** The test tone uses native `AudioTrack` PCM output. Evaluate AAudio/Oboe if device testing shows the exercise use case needs lower latency.
 - **Android MIDI:** Android `MidiManager` for API 23+ device enumeration and I/O, plus a USB accessory permission flow where required.
-- **Windows/macOS/Linux desktop:** Tauri/midir for MIDI remains a viable spike; app audio is not yet implemented. Candidate desktop audio libraries require native-runtime and output-device testing.
+- **Windows/macOS/Linux desktop:** Tauri/midir for MIDI remains the existing path. Web Audio API now provides a test tone through the Tauri WebView; verify output on each target before using it for exercises.
 - **macOS/iOS notes:** Keep the existing on-screen input path independent of MIDI; do not require external hardware for basic answering.
 
 The Web Audio path is implemented as a minimal test-tone path for web and Tauri desktop; Android uses a native `AudioTrack` test-tone path. Native iOS audio and exercise-level integration remain unimplemented; platform-specific MIDI implementations also remain incomplete.
 
-After adding the test-tone path, `npm run check` passes (2 Jest suites, 3 tests), and the local browser smoke test confirmed that the play control starts audio without reporting an error. This does not substitute for checking actual output on the PO-approved browser/device matrix.
+After adding the test-tone paths, `npm run check` passes (2 Jest suites, 5 tests), and the local browser smoke test confirmed that the play control starts audio without reporting an error. Android native code compiles in CI. These checks do not substitute for checking actual output on the PO-approved device/OS matrix.
 
 Before approval, each choice must pass physical-device or loopback runtime tests for initialization, start/stop/repeat playback, interruption handling, note-on/note-off, reconnect, permission denial, no-device behavior, and unavailable-audio behavior.
 

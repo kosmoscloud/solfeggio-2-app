@@ -66,4 +66,8 @@ GitHub Actions builds Android, iOS Simulator, Windows, macOS, Linux, and web on 
 
 Run the local JavaScript and web checks with `npm run check`. Platform builds run on pushes to `main`; they do not run on pull requests.
 
+For Android device testing, download the `android-release-apk` artifact from the [Android workflow run](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49522078886), extract `app-release.apk`, and install it on the device. This test APK is signed with the project's debug key and is not suitable for distribution.
+
+The Windows installer and Linux DEB test packages are available from the [Windows build](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49521192506) and [Linux build](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/49521192478) workflow runs.
+
 The iOS artifact is an unsigned Simulator build. Building a device-installable iOS app or submitting to the App Store requires Apple signing credentials and a release workflow, which are intentionally not configured in this spike. Desktop artifacts are unsigned compatibility builds; desktop signing and store submission are also left for a later release setup. CI packaging does not publish GitHub Releases; it uploads build artifacts to the workflow run.
