@@ -151,7 +151,7 @@ class SolfeggioAudioModule(
     }
 
     private fun stopActiveTrack() {
-        mainHandler.removeCallbacks(pendingStop)
+        pendingStop?.let(mainHandler::removeCallbacks)
         pendingStop = null
         val track = activeTrack
         activeTrack = null
