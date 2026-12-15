@@ -9,8 +9,9 @@ The target app currently contains a small MIDI prototype, not a complete music-e
 - The web UI uses `WebMidi.enable()`, lists browser MIDI devices, listens for note-on events, and sends a fixed test note.
 - The Tauri desktop bridge uses Rust `midir` to enumerate ports, listen for note-on events, and send a fixed test note.
 - The desktop input bridge currently forwards note-on with non-zero velocity; note-off and sustained-note behavior are not demonstrated.
-- The target app has no general-purpose audio playback implementation. Sending a MIDI test note is not the same as rendering audio in the app.
-- The legacy app's `smplr`/Web Audio sound generator is browser-oriented and does not by itself establish an iOS/Android audio implementation.
+- Web and Tauri desktop now have a small Web Audio test-tone path with explicit play/stop controls. This is not yet integrated into exercise playback and has not been verified on physical audio devices.
+- Android now has a native `AudioTrack` test-tone path. It is not yet integrated into exercises and has not been tested on physical Android hardware.
+- The legacy app's `smplr`/Web Audio sound generator is browser-oriented and does not by itself establish an iOS audio implementation.
 - The target README explicitly excludes MIDI from the current iOS/Android spike.
 
 Relevant implementation and configuration: `App.tsx`, `src/desktopMidi.ts`, `src-tauri/src/main.rs`, `README.md`, and `package.json`.
@@ -19,14 +20,14 @@ Relevant implementation and configuration: `App.tsx`, `src/desktopMidi.ts`, `src
 
 “Implemented” below means a code path exists; it does not mean the path has been tested with a real device on that OS.
 
-| Target | Current MIDI evidence | Current app audio evidence | Runtime validation |
-| --- | --- | --- | --- |
-| iOS | No native MIDI path identified in this spike | No app audio playback path identified | Not performed |
-| Android | No native MIDI path identified in this spike | No app audio playback path identified | Not performed |
-| Web | Web MIDI input note-on and fixed test-note output paths exist; browser/secure-context support varies | No app audio playback path identified | Not performed with a MIDI device |
-| Windows | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist | No app audio playback path identified | Not performed with a MIDI device |
-| macOS | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist | No app audio playback path identified | Not performed with a MIDI device |
-| Linux | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist | No app audio playback path identified | Not performed with a MIDI device |
+| Target  | Current MIDI evidence                                                                                | Current app audio evidence                              | Runtime validation                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| iOS     | No native MIDI path identified in this spike                                                         | No app audio playback path identified                   | Not performed                                                                              |
+| Android | No native MIDI path identified in this spike                                                         | Native `AudioTrack` test tone and stop path             | Unit-tested at the JS bridge; Android build and Pixel runtime checks pending               |
+| Web     | Web MIDI input note-on and fixed test-note output paths exist; browser/secure-context support varies | Web Audio API test tone and stop path                   | Unit-tested; local browser click smoke test passed; physical-device/browser matrix pending |
+| Windows | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; Windows runtime not performed                                          |
+| macOS   | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; physical audio/MIDI runtime not performed                              |
+| Linux   | Tauri/`midir` device enumeration, note-on input, and fixed test-note output commands exist           | Web Audio API test tone and stop path via Tauri WebView | Code/build checked; Linux runtime not performed                                            |
 
 Build/CI configuration or static code inspection is not evidence that operating-system permissions, audio output, or physical MIDI devices work correctly.
 
@@ -64,17 +65,17 @@ For each of the six launch platforms:
 
 These build spikes verify toolchain/package viability only. They do not verify real audio output or physical MIDI behavior.
 
-| Target | Build/code spike | Result |
-| --- | --- | --- |
-| iOS | GitHub Actions iOS simulator build on macOS | Passed |
-| iOS | Local iOS build on this machine | Not tested: active developer directory is Command Line Tools, not a full Xcode installation |
-| Android | GitHub Actions release build | Passed |
-| Android | Local release build | Not tested: `ANDROID_HOME`/`sdk.dir` is not configured on this machine |
-| Web | `npm run check` and `npm run web:build` | Passed; Web MIDI hardware remains untested |
-| Windows | GitHub Actions NSIS/Tauri build | Passed |
-| macOS | Local Tauri DMG build | Passed |
-| macOS | GitHub Actions DMG/Tauri build | Passed |
-| Linux | GitHub Actions DEB/Tauri build | Passed |
+| Target  | Build/code spike                            | Result                                                                                      |
+| ------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| iOS     | GitHub Actions iOS simulator build on macOS | Passed                                                                                      |
+| iOS     | Local iOS build on this machine             | Not tested: active developer directory is Command Line Tools, not a full Xcode installation |
+| Android | GitHub Actions release build                | Passed                                                                                      |
+| Android | Local release build                         | Not tested: `ANDROID_HOME`/`sdk.dir` is not configured on this machine                      |
+| Web     | `npm run check` and `npm run web:build`     | Passed; Web MIDI hardware remains untested                                                  |
+| Windows | GitHub Actions NSIS/Tauri build             | Passed                                                                                      |
+| macOS   | Local Tauri DMG build                       | Passed                                                                                      |
+| macOS   | GitHub Actions DMG/Tauri build              | Passed                                                                                      |
+| Linux   | GitHub Actions DEB/Tauri build              | Passed                                                                                      |
 
 The latest GitHub Actions cross-platform run is [48970988743](https://github.com/kosmoscloud/solfeggio-2-app/actions/runs/48970988743); Android, iOS, Web, Windows, macOS, and Linux jobs all passed on `main`.
 
@@ -84,10 +85,14 @@ The following choices are implementation candidates to prove on the PO-approved 
 
 - **Web audio:** Web Audio API for exercise output, initialized from a user gesture, with Web MIDI for browser MIDI input/output.
 - **iOS audio/MIDI:** AVAudioEngine for app audio and CoreMIDI for native MIDI input/output. A React Native bridge or native module is required.
-- **Android audio:** AAudio or Oboe for low-latency app audio, with MediaPlayer or PCM fallback if low-latency initialization fails.
+- **Android audio:** The initial test tone uses native `AudioTrack` PCM output. Evaluate AAudio/Oboe if device testing shows the exercise use case needs lower latency.
 - **Android MIDI:** Android `MidiManager` for API 23+ device enumeration and I/O, plus a USB accessory permission flow where required.
 - **Windows/macOS/Linux desktop:** Tauri/midir for MIDI remains a viable spike; app audio is not yet implemented. Candidate desktop audio libraries require native-runtime and output-device testing.
 - **macOS/iOS notes:** Keep the existing on-screen input path independent of MIDI; do not require external hardware for basic answering.
+
+The Web Audio path is implemented as a minimal test-tone path for web and Tauri desktop; Android uses a native `AudioTrack` test-tone path. Native iOS audio and exercise-level integration remain unimplemented; platform-specific MIDI implementations also remain incomplete.
+
+After adding the test-tone path, `npm run check` passes (2 Jest suites, 3 tests), and the local browser smoke test confirmed that the play control starts audio without reporting an error. This does not substitute for checking actual output on the PO-approved browser/device matrix.
 
 Before approval, each choice must pass physical-device or loopback runtime tests for initialization, start/stop/repeat playback, interruption handling, note-on/note-off, reconnect, permission denial, no-device behavior, and unavailable-audio behavior.
 

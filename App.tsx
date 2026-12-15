@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 import { WebMidi } from 'webmidi';
+import { playNote, stopAudio } from './src/audio';
 
 type MidiDevices = {
   inputs: string[];
@@ -13,10 +14,46 @@ function App() {
     outputs: [],
   });
   const [status, setStatus] = useState('MIDI is not connected.');
+  const [audioStatus, setAudioStatus] = useState(
+    Platform.OS === 'web' || Platform.OS === 'android'
+      ? 'Built-in audio is not initialized.'
+      : 'Built-in audio is not implemented on this platform.',
+  );
   const [error, setError] = useState('');
   const cleanupRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => () => cleanupRef.current?.(), []);
+  useEffect(
+    () => () => {
+      cleanupRef.current?.();
+      stopAudio().catch(reason => {
+        console.error('Unable to stop built-in audio.', reason);
+      });
+    },
+    [],
+  );
+
+  const playAudioTestNote = async () => {
+    setError('');
+    setAudioStatus('Starting built-in audio...');
+    try {
+      await playNote(60, 500);
+      setAudioStatus('Playing a built-in audio test note.');
+    } catch (reason) {
+      setAudioStatus('Built-in audio is unavailable.');
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
+  const stopAudioPlayback = async () => {
+    setError('');
+    try {
+      await stopAudio();
+      setAudioStatus('Built-in audio stopped.');
+    } catch (reason) {
+      setAudioStatus('Unable to stop built-in audio.');
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
 
   const connectMidi = async () => {
     setError('');
@@ -109,6 +146,27 @@ function App() {
         <Text style={styles.subtitle}>Cross-platform compatibility spike</Text>
         <Text style={styles.platform}>Running on {Platform.OS}</Text>
         <Text style={styles.message}>{status}</Text>
+        <Text style={styles.message}>{audioStatus}</Text>
+        {Platform.OS === 'web' || Platform.OS === 'android' ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              onPress={playAudioTestNote}
+              style={styles.button}
+            >
+              <Text style={styles.buttonText}>
+                Play built-in audio test note
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={stopAudioPlayback}
+              style={styles.outputButton}
+            >
+              <Text style={styles.buttonText}>Stop built-in audio</Text>
+            </Pressable>
+          </>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={connectMidi}

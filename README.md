@@ -1,17 +1,17 @@
 # Solfeggio 2 App
 
-Cross-platform compatibility spike for Solfeggio 2. The app uses plain React Native for iOS and Android, and React Native Web in a Tauri desktop host for Windows, macOS, and Linux. Tauri uses each operating system's built-in WebView instead of bundling Chromium, keeping desktop installers small. Browser MIDI uses WebMIDI.js; desktop MIDI uses Rust `midir`.
+Cross-platform compatibility spike for Solfeggio 2. The app uses plain React Native for iOS and Android, and React Native Web in a Tauri desktop host for Windows, macOS, and Linux. Tauri uses each operating system's built-in WebView instead of bundling Chromium, keeping desktop installers small. Browser MIDI uses WebMIDI.js; desktop MIDI uses Rust `midir`. A Web Audio test tone is available in browsers and the Tauri desktop host; Android has a native `AudioTrack` test tone. Native iOS audio is not implemented yet.
 
 ## Platform strategy
 
-| Target  | App/runtime                 | MIDI path                                                 |
-| ------- | --------------------------- | --------------------------------------------------------- |
-| iOS     | React Native CLI            | Not in this spike                                         |
-| Android | React Native CLI            | Not in this spike                                         |
-| Web     | React Native Web with Vite  | Web MIDI API (HTTPS or localhost; browser support varies) |
-| Windows | Tauri with React Native Web | Native MIDI through `midir`                               |
-| macOS   | Tauri with React Native Web | CoreMIDI through `midir`                                  |
-| Linux   | Tauri with React Native Web | ALSA through `midir`                                      |
+| Target  | App/runtime                 | Audio path                          | MIDI path                                                 |
+| ------- | --------------------------- | ----------------------------------- | --------------------------------------------------------- |
+| iOS     | React Native CLI            | Not implemented                     | Not in this spike                                         |
+| Android | React Native CLI            | Native `AudioTrack` test tone       | Not in this spike                                         |
+| Web     | React Native Web with Vite  | Web Audio API test tone             | Web MIDI API (HTTPS or localhost; browser support varies) |
+| Windows | Tauri with React Native Web | Web Audio API test tone via WebView | Native MIDI through `midir`                               |
+| macOS   | Tauri with React Native Web | Web Audio API test tone via WebView | CoreMIDI through `midir`                                  |
+| Linux   | Tauri with React Native Web | Web Audio API test tone via WebView | ALSA through `midir`                                      |
 
 This avoids depending on out-of-tree React Native Windows/macOS versions that do not currently match the React Native version in this project. Linux uses Tauri rather than an unsupported native React Native platform.
 
@@ -58,7 +58,7 @@ Package for the current desktop operating system:
 npm run desktop:package
 ```
 
-The app's **Connect MIDI** control lists available ports and listens to the first input. Select a listed output to send a short test note. On the web, MIDI access requires a supporting browser and a secure context; browser support varies.
+On Android, in browsers, and in the Tauri desktop app, use **Play built-in audio test note** to play a short C4 tone and **Stop built-in audio** to cancel it. Web audio initializes from the play button gesture. The app's **Connect MIDI** control lists available ports and listens to the first input. Select a listed output to send a short MIDI test note. On the web, MIDI access requires a supporting browser and a secure context; browser support varies. The test tone is not yet wired into exercises; native iOS audio remains unimplemented.
 
 ## Build workflows
 
